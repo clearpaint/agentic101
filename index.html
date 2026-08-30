@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic Software Engineering 101 — Internal Primer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14;
+    --panel:#121722;
+    --panel-2:#1A2130;
+    --line:#232B3D;
+    --text:#E9EDF5;
+    --text-dim:#8B95A9;
+    --text-faint:#5B6479;
+    --cyan:#4FD8C4;
+    --amber:#F2A65A;
+    --coral:#FF6E6E;
+    --violet:#A796FF;
+    --mono:'IBM Plex Mono', ui-monospace, monospace;
+    --sans:'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--cyan); color:#03110E;}
+
+  a{color:var(--cyan);}
+
+  /* ---------- layout shells ---------- */
+  section{
+    position:relative;
+    padding:120px 8vw 100px;
+    max-width:1180px;
+    margin:0 auto;
+    border-bottom:1px solid var(--line);
+  }
+  section.tight{padding-top:90px; padding-bottom:80px;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{content:"//"; color:var(--cyan);}
+  h1,h2,h3{font-family:var(--mono); font-weight:600; letter-spacing:-.01em; color:var(--text);}
+  h2{font-size:clamp(26px,3.4vw,40px); margin-bottom:20px; line-height:1.15;}
+  h3{font-size:18px; margin-bottom:10px;}
+  p{color:#C7CEDB; font-size:16px; max-width:70ch;}
+  p + p{margin-top:12px;}
+  .lede{font-size:19px; color:var(--text); max-width:66ch;}
+  .grid{display:grid; gap:18px;}
+
+  /* ---------- top nav ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 8vw;
+    font-family:var(--mono); font-size:12px; letter-spacing:.08em;
+    color:var(--text-faint);
+    backdrop-filter:blur(10px);
+    background:rgba(11,14,20,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar .brand{color:var(--text); display:flex; align-items:center; gap:8px;}
+  .brand .dot{width:8px; height:8px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
+  .topbar .status{display:flex; align-items:center; gap:8px; color:var(--text-faint);}
+  .topbar .status span.live{color:var(--amber);}
+
+  /* side progress rail */
+  .rail{
+    position:fixed; right:22px; top:50%; transform:translateY(-50%);
+    z-index:40; display:flex; flex-direction:column; gap:12px;
+  }
+  .rail button{
+    all:unset; cursor:pointer; width:9px; height:9px; border-radius:50%;
+    background:var(--line); border:1px solid transparent; transition:.25s;
+  }
+  .rail button.active{background:var(--cyan); box-shadow:0 0 0 3px rgba(79,216,196,.15);}
+  .rail button:hover{background:var(--text-dim);}
+  @media (max-width:900px){ .rail{display:none;} }
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100vh; display:flex; flex-direction:column; justify-content:center;
+    padding-top:140px; border-bottom:1px solid var(--line);
+  }
+  .hero .kicker{font-family:var(--mono); color:var(--amber); font-size:13px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:22px;}
+  .hero h1{
+    font-size:clamp(38px,6.4vw,84px); line-height:0.98; letter-spacing:-.02em;
+    color:var(--text); max-width:16ch;
+  }
+  .hero h1 .fade{color:var(--text-faint);}
+  .hero .sub{margin-top:26px; font-size:19px; color:var(--text-dim); max-width:58ch;}
+  .hero .sub b{color:var(--text); font-weight:600;}
+  .scrolldown{
+    margin-top:56px; font-family:var(--mono); font-size:12.5px; color:var(--text-faint);
+    display:flex; align-items:center; gap:8px; letter-spacing:.06em;
+  }
+  .scrolldown .chev{animation:bob 1.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);} 50%{transform:translateY(5px);}}
+
+  /* hero diverge visual */
+  .hero-trace{
+    margin-top:56px; border:1px solid var(--line); background:var(--panel);
+    border-radius:10px; padding:26px 26px 20px;
+  }
+  .trace-row{display:flex; align-items:center; gap:14px; margin-bottom:16px;}
+  .trace-row:last-child{margin-bottom:0;}
+  .trace-label{font-family:var(--mono); font-size:12px; color:var(--text-faint); width:58px; flex-shrink:0;}
+  .trace-track{position:relative; flex:1; height:34px; display:flex; align-items:center;}
+  .trace-line{position:absolute; left:0; right:0; top:50%; height:2px; background:var(--line); transform:translateY(-50%);}
+  .trace-nodes{position:relative; display:flex; width:100%; justify-content:space-between; z-index:2;}
+  .node{
+    font-family:var(--mono); font-size:10.5px; color:var(--text-faint);
+    background:var(--panel-2); border:1px solid var(--line); border-radius:6px;
+    padding:4px 8px; opacity:0; transform:translateY(6px) scale(.9);
+    transition:opacity .35s ease, transform .35s ease, border-color .35s, color .35s;
+    white-space:nowrap;
+  }
+  .node.revealed{opacity:1; transform:translateY(0) scale(1);}
+  .node.det{color:var(--cyan); border-color:rgba(79,216,196,.35);}
+  .node.diverge{color:var(--coral); border-color:rgba(255,110,110,.55); box-shadow:0 0 14px rgba(255,110,110,.25);}
+  .node.done{color:var(--amber); border-color:rgba(242,166,90,.4);}
+  .runbtn{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:.05em; color:var(--bg);
+    background:var(--cyan); border:none; padding:10px 18px; border-radius:7px; cursor:pointer;
+    font-weight:600; transition:.2s; margin-top:6px;
+  }
+  .runbtn:hover{filter:brightness(1.08); transform:translateY(-1px);}
+  .runbtn:active{transform:translateY(0);}
+  .runbtn.secondary{background:transparent; color:var(--text-dim); border:1px solid var(--line);}
+  .runbtn.secondary:hover{color:var(--text); border-color:var(--text-dim);}
+  .trace-foot{display:flex; align-items:center; justify-content:space-between; margin-top:18px; flex-wrap:wrap; gap:12px;}
+  .divergence-tag{
+    font-family:var(--mono); font-size:11.5px; color:var(--coral); border:1px dashed rgba(255,110,110,.5);
+    padding:5px 10px; border-radius:6px; opacity:0; transition:opacity .4s ease .1s;
+  }
+  .divergence-tag.show{opacity:1;}
+
+  /* ---------- callouts / panels ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px 24px;
+  }
+  .panel.accent-cyan{border-color:rgba(79,216,196,.35);}
+  .panel.accent-amber{border-color:rgba(242,166,90,.35);}
+  .panel.accent-coral{border-color:rgba(255,110,110,.35);}
+  .panel h3{display:flex; align-items:center; gap:8px;}
+  .tag{
+    display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    padding:3px 8px; border-radius:5px; margin-bottom:14px;
+  }
+  .tag.cyan{color:var(--cyan); background:rgba(79,216,196,.1);}
+  .tag.amber{color:var(--amber); background:rgba(242,166,90,.1);}
+  .tag.coral{color:var(--coral); background:rgba(255,110,110,.1);}
+  .tag.violet{color:var(--violet); background:rgba(167,150,255,.1);}
+
+  /* ---------- ladder (Act I) ---------- */
+  .ladder{display:flex; flex-direction:column; gap:10px; margin-top:34px;}
+  .rung{
+    display:grid; grid-template-columns:52px 1fr auto; gap:20px; align-items:center;
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px 22px;
+    cursor:pointer; transition:.2s;
+  }
+  .rung:hover{border-color:var(--cyan); background:var(--panel-2);}
+  .rung .num{font-family:var(--mono); font-size:13px; color:var(--text-faint);}
+  .rung .body h3{margin-bottom:4px;}
+  .rung .body p{font-size:14.5px; color:var(--text-dim); max-width:60ch;}
+  .rung .meter{font-family:var(--mono); font-size:11px; color:var(--cyan); text-align:right; white-space:nowrap;}
+  .rung .detail{
+    grid-column:1/-1; max-height:0; overflow:hidden; opacity:0; transition:max-height .35s ease, opacity .3s ease, margin .35s;
+    font-size:14px; color:var(--text-dim); border-top:1px solid transparent;
+  }
+  .rung.open .detail{max-height:200px; opacity:1; margin-top:14px; padding-top:14px; border-top:1px solid var(--line);}
+  .rung.open{border-color:var(--cyan);}
+
+  /* ---------- probability sampler (Act II) ---------- */
+  .sampler{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:28px; margin-top:30px;
+  }
+  .sampler-head{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:22px;}
+  .sampler-head .counter{font-family:var(--mono); font-size:12px; color:var(--text-faint);}
+  .bar-row{display:grid; grid-template-columns:120px 1fr 64px; align-items:center; gap:14px; margin-bottom:14px;}
+  .bar-row .name{font-family:var(--mono); font-size:13px; color:var(--text-dim);}
+  .bar-track{position:relative; height:26px; background:var(--panel-2); border-radius:6px; overflow:hidden; border:1px solid var(--line);}
+  .bar-fill{position:absolute; left:0; top:0; bottom:0; width:0%; background:linear-gradient(90deg, var(--violet), var(--cyan)); transition:width .6s cubic-bezier(.2,.8,.3,1);}
+  .bar-fill.chosen{background:linear-gradient(90deg, var(--amber), var(--coral));}
+  .bar-row .pct{font-family:var(--mono); font-size:12.5px; color:var(--text-faint); text-align:right;}
+  .bar-row.chosen .pct{color:var(--amber);}
+
+  /* ---------- feedback loop (Act III) ---------- */
+  .loop-wrap{display:flex; justify-content:center; margin:38px 0 8px;}
+  .loop{position:relative; width:340px; height:340px;}
+  .loop-node{
+    position:absolute; width:126px; padding:12px 14px; background:var(--panel); border:1px solid var(--line);
+    border-radius:9px; font-family:var(--mono); font-size:11.5px; text-align:center; color:var(--text-dim);
+    transition:.3s;
+  }
+  .loop-node b{display:block; color:var(--text); font-size:12.5px; margin-bottom:2px;}
+  .loop-node.active{border-color:var(--cyan); color:var(--text); box-shadow:0 0 22px rgba(79,216,196,.18);}
+  .loop-node.active b{color:var(--cyan);}
+  .loop-node.n1{top:0; left:50%; transform:translateX(-50%);}
+  .loop-node.n2{top:50%; right:0; transform:translateY(-50%);}
+  .loop-node.n3{bottom:0; left:50%; transform:translateX(-50%);}
+  .loop-node.n4{top:50%; left:0; transform:translateY(-50%);}
+  .loop-center{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; font-family:var(--mono); font-size:11px; color:var(--text-faint); letter-spacing:.1em;}
+
+  .vs-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:34px;}
+  @media (max-width:760px){.vs-grid{grid-template-columns:1fr;}}
+  .vs-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px;}
+  .vs-card ul{margin-top:12px; padding-left:18px; color:var(--text-dim); font-size:14.5px;}
+  .vs-card li{margin-bottom:6px;}
+
+  /* ---------- variance table (Act IV) ---------- */
+  .vtable{width:100%; border-collapse:collapse; margin-top:14px; font-size:14.5px;}
+  .vtable th{
+    font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-faint);
+    text-align:left; padding:10px 14px; border-bottom:1px solid var(--line);
+  }
+  .vtable td{padding:14px; border-bottom:1px solid var(--line); color:var(--text-dim); vertical-align:top;}
+  .vtable td:first-child{color:var(--cyan); font-family:var(--mono); font-size:13px; white-space:nowrap;}
+
+  /* ---------- metrics grid (Act V) ---------- */
+  .metrics{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:30px;}
+  @media (max-width:900px){.metrics{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:520px){.metrics{grid-template-columns:1fr;}}
+  .metric-tile{background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:16px;}
+  .metric-tile .k{font-family:var(--mono); font-size:11px; color:var(--text-faint); letter-spacing:.05em; text-transform:uppercase; margin-bottom:8px;}
+  .metric-tile p{font-size:13.5px; color:var(--text-dim);}
+
+  .histo{display:flex; align-items:flex-end; gap:5px; height:150px; margin-top:26px; padding:0 4px; position:relative;}
+  .histo .bin{flex:1; background:linear-gradient(180deg, var(--cyan), rgba(79,216,196,.15)); border-radius:3px 3px 0 0; min-width:4px;}
+  .histo .bin.tail{background:linear-gradient(180deg, var(--coral), rgba(255,110,110,.15));}
+  .pmarks{display:flex; justify-content:space-between; margin-top:10px; font-family:var(--mono); font-size:11px; color:var(--text-faint);}
+  .pmarks span b{color:var(--text);}
+
+  /* ---------- checklist (Act VI) ---------- */
+  .checklist{display:flex; flex-direction:column; gap:10px; margin-top:30px;}
+  .check-item{
+    display:flex; gap:14px; align-items:flex-start; background:var(--panel); border:1px solid var(--line);
+    border-radius:9px; padding:16px 18px; cursor:pointer; transition:.2s;
+  }
+  .check-item:hover{border-color:var(--text-dim);}
+  .check-item.done{border-color:rgba(79,216,196,.4); background:rgba(79,216,196,.04);}
+  .box{width:18px; height:18px; border-radius:5px; border:1px solid var(--text-faint); flex-shrink:0; margin-top:2px; position:relative; transition:.2s;}
+  .check-item.done .box{background:var(--cyan); border-color:var(--cyan);}
+  .check-item.done .box::after{content:"✓"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; color:#03110E; font-weight:700;}
+  .check-item .ctext h3{font-size:15.5px; margin-bottom:3px;}
+  .check-item .ctext p{font-size:13.5px; color:var(--text-dim);}
+  .check-item.done .ctext h3{color:var(--cyan);}
+
+  /* ---------- principles grid (Act VII) ---------- */
+  .principles{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:30px;}
+  @media (max-width:900px){.principles{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:600px){.principles{grid-template-columns:1fr;}}
+  .principle{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px;}
+  .principle .idx{font-family:var(--mono); font-size:11px; color:var(--amber); margin-bottom:8px;}
+  .principle h3{font-size:15px; margin-bottom:6px;}
+  .principle p{font-size:13.5px; color:var(--text-dim);}
+
+  /* ---------- mental model / comparison (Act VIII) ---------- */
+  .pullquote{
+    background:linear-gradient(135deg, rgba(79,216,196,.08), rgba(167,150,255,.05));
+    border:1px solid rgba(79,216,196,.3); border-radius:14px; padding:32px 34px; margin-top:28px;
+  }
+  .pullquote p{font-family:var(--mono); font-size:16.5px; line-height:1.7; color:var(--text); max-width:none;}
+  .pullquote p .hl{color:var(--cyan);}
+
+  .ctable{width:100%; border-collapse:collapse; margin-top:34px; font-size:13.5px;}
+  .ctable th{font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--bg); background:var(--cyan); text-align:left; padding:10px 12px;}
+  .ctable th:first-child{border-radius:8px 0 0 0;}
+  .ctable th:last-child{border-radius:0 8px 0 0;}
+  .ctable td{padding:12px; border-bottom:1px solid var(--line); color:var(--text-dim);}
+  .ctable tr:nth-child(even) td{background:rgba(255,255,255,.015);}
+  .ctable td:first-child{color:var(--text); font-weight:600; font-family:var(--mono); font-size:12.5px;}
+  .ctable tr:last-child td{color:var(--text); background:rgba(242,166,90,.06);}
+  .ctable tr:last-child td:first-child{color:var(--amber);}
+
+  /* ---------- quiz ---------- */
+  .quiz{margin-top:30px; display:flex; flex-direction:column; gap:16px;}
+  .qcard{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 22px;}
+  .qcard .qtext{font-size:15.5px; color:var(--text); margin-bottom:14px; font-weight:600;}
+  .options{display:flex; flex-direction:column; gap:8px;}
+  .opt{
+    all:unset; cursor:pointer; font-size:14.5px; color:var(--text-dim); background:var(--panel-2);
+    border:1px solid var(--line); border-radius:7px; padding:10px 14px; transition:.15s;
+  }
+  .opt:hover{border-color:var(--text-dim);}
+  .opt.correct{border-color:var(--cyan); color:var(--cyan); background:rgba(79,216,196,.08);}
+  .opt.wrong{border-color:var(--coral); color:var(--coral); background:rgba(255,110,110,.08);}
+  .opt[disabled]{cursor:default;}
+  .qexplain{font-size:13.5px; color:var(--text-dim); margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:none;}
+  .qexplain.show{display:block;}
+  .score-banner{
+    font-family:var(--mono); font-size:14px; color:var(--text-dim); margin-top:6px; padding:14px 18px;
+    border:1px dashed var(--line); border-radius:8px;
+  }
+  .score-banner b{color:var(--amber);}
+
+  /* ---------- footer ---------- */
+  footer{padding:70px 8vw 60px; max-width:1180px; margin:0 auto;}
+  footer .refs{display:grid; grid-template-columns:1fr 1fr; gap:10px 40px; margin-top:18px;}
+  @media (max-width:700px){footer .refs{grid-template-columns:1fr;}}
+  footer .refs a{display:block; font-size:13.5px; color:var(--text-dim); text-decoration:none; border-bottom:1px solid transparent; padding-bottom:2px;}
+  footer .refs a:hover{color:var(--cyan); border-color:var(--cyan);}
+  footer .fine{margin-top:40px; font-family:var(--mono); font-size:11.5px; color:var(--text-faint);}
+
+  .kbd{font-family:var(--mono); background:var(--panel-2); border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:12px; color:var(--text-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  @media (max-width:640px){
+    section{padding:90px 6vw 70px;}
+    .hero{padding-top:110px;}
+    .trace-row{gap:8px;}
+    .trace-label{width:42px; font-size:10.5px;}
+    .trace-track{overflow-x:auto; padding-bottom:4px;}
+    .trace-nodes{width:max-content; min-width:100%; gap:18px;}
+    .node{font-size:9.5px; padding:3px 6px;}
+    .vtable, .ctable{display:block; overflow-x:auto; white-space:nowrap;}
+    .metrics{grid-template-columns:1fr;}
+    .loop{transform:scale(.82); transform-origin:top center;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> agentic-101.primer</div>
+  <div class="status">run_id: <span id="clock" class="live">—</span></div>
+</div>
+
+<nav class="rail" id="rail"></nav>
+
+<!-- ================= HERO ================= -->
+<section class="hero" id="s-hero">
+  <div class="kicker">Internal engineering primer · for teams shipping LLM agents</div>
+  <h1>Same request.<br><span class="fade">Different</span> number of turns.</h1>
+  <p class="sub">Engineers trained on conventional software expect identical starting conditions to produce identical execution paths. That instinct is <b>correct for state machines</b> and <b>incomplete for LLM agents</b>. This is the missing foundation — built from the ground up, with the concepts your team is likely skipping.</p>
+
+  <div class="hero-trace">
+    <div class="trace-row">
+      <div class="trace-label">RUN A</div>
+      <div class="trace-track">
+        <div class="trace-line"></div>
+        <div class="trace-nodes" id="rowA"></div>
+      </div>
+    </div>
+    <div class="trace-row">
+      <div class="trace-label">RUN B</div>
+      <div class="trace-track">
+        <div class="trace-line"></div>
+        <div class="trace-nodes" id="rowB"></div>
+      </div>
+    </div>
+    <div class="trace-foot">
+      <button class="runbtn" id="heroReplay">▶ Replay both runs</button>
+      <div class="divergence-tag" id="heroDivergeTag">⚠ first divergence at T3 — inspect(file=A) vs inspect(file=B)</div>
+    </div>
+  </div>
+
+  <div class="scrolldown"><span class="chev">↓</span> begin the trace</div>
+</section>
+
+<!-- ================= WHY ================= -->
+<section class="tight" id="s-why">
+  <div class="eyebrow">why this exists</div>
+  <p class="lede">Same request, same code, wildly different turn counts — and the reflex is to assume something is broken. Usually nothing is. The model is sampling from a distribution, tools return different observations, and one early difference cascades. This primer builds the conceptual ladder — state → rules → probability → feedback loop — so "why did this take 14 turns instead of 4?" becomes a debuggable question, not a shrug.</p>
+</section>
+
+<!-- ================= ACT I : DETERMINISTIC LADDER ================= -->
+<section id="s-act1">
+  <div class="eyebrow">act I — the deterministic ladder</div>
+  <h2>What "executing software" meant before agents</h2>
+  <p>Every rung below is a stricter, more structured way of saying the same thing: <em>state, plus a rule, produces the next state</em>. Click a rung to expand it. Notice how every one of these promises the same thing — <span style="color:var(--cyan)">identical input → identical path</span> — right up until the last rung on the ladder in Act II.</p>
+
+  <div class="ladder" id="ladder">
+    <div class="rung" data-target="d1">
+      <div class="num">01</div>
+      <div class="body"><h3>Computation is state changing over time</h3></div>
+      <div class="meter">read → apply rule → write</div>
+      <div class="detail" id="d1">"State" is just whatever information can affect what happens next — variables, files, memory, previous messages, tool results, flags. If state is identical, and the rule is a pure function of state, the next operation is fully determined. This is the assumption every downstream rung inherits.</div>
+    </div>
+    <div class="rung" data-target="d2">
+      <div class="num">02</div>
+      <div class="body"><h3>Turing's intuition, minus the theory class</h3></div>
+      <div class="meter">automatic vs. choice machines</div>
+      <div class="detail" id="d2">Turing's 1936 model: a machine has a configuration, reads a symbol, follows a rule, maybe writes, moves, enters a new configuration. He drew a hard line between <b style="color:var(--cyan)">automatic machines</b> — motion fully determined by configuration — and <b style="color:var(--amber)">choice machines</b>, which need an external decision at ambiguous points. Conventional software engineering lives almost entirely on the automatic side of that line.</div>
+    </div>
+    <div class="rung" data-target="d3">
+      <div class="num">03</div>
+      <div class="body"><h3>State machines make it practical</h3></div>
+      <div class="meter">IDLE → CHECK → PROCESS → DONE</div>
+      <div class="detail" id="d3">Named states, explicit allowed transitions. Better than "code runs top to bottom" because real systems loop, wait, retry, react to events — but the transition table is still fully authored by a person. Deterministic inputs still guarantee a reproducible path.</div>
+    </div>
+    <div class="rung" data-target="d4">
+      <div class="num">04</div>
+      <div class="body"><h3>Decision trees: one question, one branch</h3></div>
+      <div class="meter">nested conditionals, formalized</div>
+      <div class="detail" id="d4">Each node asks a question; the answer selects a branch; execution reaches a leaf. Same state + same inputs + same code → same leaf, and usually the same path length. This is where most engineers' mental model of "debugging" was formed.</div>
+    </div>
+    <div class="rung" data-target="d5">
+      <div class="num">05</div>
+      <div class="body"><h3>Behavior trees: the bridge to multi-step autonomy</h3></div>
+      <div class="meter">Sequence · Selector · Action</div>
+      <div class="detail" id="d5">Sequences proceed while children succeed; Selectors try alternatives until one works; Actions return success, failure, or running. Behavior trees introduce repeated evaluation and fallback logic — the shape of agent behavior — but the control structure is still programmer-authored. Given the same state and deterministic actions, it's still fully predictable.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ACT II : PROBABILITY ================= -->
+<section id="s-act2">
+  <div class="eyebrow">act II — the conceptual break</div>
+  <h2>Probability enters the decision</h2>
+  <p class="lede">This is the rung that changes everything. Instead of one explicit transition rule, the model assigns <b style="color:var(--text)">likelihoods</b> to several plausible next actions. For an LLM this happens token by token, but those tokens compose into plans, tool calls, and answers — the action-level view is what matters for engineering.</p>
+
+  <div class="sampler">
+    <div class="sampler-head">
+      <div>
+        <h3 style="margin-bottom:4px;">Sample the model's next action</h3>
+        <p style="font-size:13.5px; color:var(--text-dim); max-width:52ch;">Same state, same prompt, same tools available. Click sample repeatedly — watch the choice vary while staying anchored to the underlying distribution.</p>
+      </div>
+      <button class="runbtn" id="sampleBtn">🎲 Sample next action</button>
+    </div>
+    <div id="bars"></div>
+    <div class="sampler-head" style="margin-top:6px; margin-bottom:0;">
+      <div class="counter" id="sampleCounter">samples drawn: 0</div>
+      <div class="counter">distribution is fixed — the <em>choice</em> isn't</div>
+    </div>
+  </div>
+
+  <div class="panel accent-amber" style="margin-top:26px;">
+    <div class="tag amber">don't reduce this to "AI is random"</div>
+    <p>The system isn't choosing uniformly at random — it's making structured, context-dependent predictions. Some actions are overwhelmingly more likely than others. "Stochastic" means <em>there is a distribution over outcomes</em>, not that the process lacks structure. Even heavily-constrained sampling and hosted inference shouldn't be assumed bit-for-bit deterministic.</p>
+  </div>
+</section>
+
+<!-- ================= ACT III : AGENT LOOP ================= -->
+<section id="s-act3">
+  <div class="eyebrow">act III — what is an llm agent, actually</div>
+  <h2>Workflows orchestrate. Agents decide.</h2>
+  <p class="lede">Anthropic draws this distinction explicitly: a <b style="color:var(--text)">workflow</b> is code that orchestrates LLMs and tools through predefined paths. An <b style="color:var(--text)">agent</b> is a system where the model dynamically directs its own process and tool usage. In later writing, Anthropic has converged on an even simpler test: <em>an LLM autonomously using tools in a loop.</em></p>
+
+  <div class="vs-grid">
+    <div class="vs-card" style="border-color:rgba(79,216,196,.3);">
+      <div class="tag cyan">workflow</div>
+      <h3>Code holds the wheel</h3>
+      <ul>
+        <li>Predefined code paths orchestrate LLM calls and tools</li>
+        <li>Predictable when a task decomposes cleanly</li>
+        <li>Latency, cost, and behavior are easier to bound</li>
+      </ul>
+    </div>
+    <div class="vs-card" style="border-color:rgba(242,166,90,.3);">
+      <div class="tag amber">agent</div>
+      <h3>The model holds the wheel</h3>
+      <ul>
+        <li>The model chooses its own next tool, argument, and stop point</li>
+        <li>Buys flexibility at the cost of latency, cost, variability</li>
+        <li>Best when the task can't be cleanly decomposed in advance</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="loop-wrap">
+    <div class="loop" id="loop">
+      <div class="loop-node n1" data-n="1"><b>OBSERVE</b>current context</div>
+      <div class="loop-node n2" data-n="2"><b>DECIDE</b>model selects action</div>
+      <div class="loop-node n3" data-n="3"><b>ACT</b>tool call / response</div>
+      <div class="loop-node n4" data-n="4"><b>UPDATE</b>new state</div>
+      <div class="loop-center">FEEDBACK<br>LOOP</div>
+    </div>
+  </div>
+  <p style="text-align:center; font-size:13.5px; color:var(--text-faint); max-width:none;">The loop that formalizes this — interleaving reasoning and acting so external observations update the next plan — is the ReAct pattern (Yao et al., ICLR 2023). The critical feature is feedback: an action changes what the model observes next.</p>
+</section>
+
+<!-- ================= ACT IV : DIVERGENCE ================= -->
+<section id="s-act4">
+  <div class="eyebrow">act IV — why identical-looking runs diverge</div>
+  <h2>Debug the first divergence, not the last few turns</h2>
+  <p class="lede">Two runs start from the same request. Run A inspects a local file; Run B searches the repo first. From that moment, the runs no longer share state — every later decision is conditioned on different context. Replay it below.</p>
+
+  <div class="hero-trace" style="margin-top:30px;">
+    <div class="trace-row">
+      <div class="trace-label">RUN A</div>
+      <div class="trace-track"><div class="trace-line"></div><div class="trace-nodes" id="rowA2"></div></div>
+    </div>
+    <div class="trace-row">
+      <div class="trace-label">RUN B</div>
+      <div class="trace-track"><div class="trace-line"></div><div class="trace-nodes" id="rowB2"></div></div>
+    </div>
+    <div class="trace-foot">
+      <button class="runbtn" id="act4Replay">▶ Replay divergence</button>
+      <div class="divergence-tag" id="act4Tag">⚠ same first two turns — then Run B's repair loop adds 3 extra turns</div>
+    </div>
+  </div>
+
+  <p style="margin-top:26px;">This is why debugging only the tail of a long run is often misleading — the expensive behavior is frequently a <em>downstream symptom</em>. The useful question is always: <b style="color:var(--text)">where did this trajectory first become different from the shorter, successful one?</b></p>
+
+  <h3 style="margin-top:44px; margin-bottom:6px; font-size:16px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em;">Five places variance actually comes from</h3>
+  <table class="vtable">
+    <tr><th>Source</th><th>How it changes the path</th></tr>
+    <tr><td>Model decision</td><td>Different wording, plan, tool, argument, ordering, or stop decision</td></tr>
+    <tr><td>Tool / environment</td><td>Search ranking, mutable files, APIs, timestamps, database state, caches</td></tr>
+    <tr><td>Harness</td><td>Retries, timeouts, validation failures, fallback logic, concurrency, context compaction</td></tr>
+    <tr><td>Configuration drift</td><td>Model version, prompt template, tool schema, feature flags, effort settings</td></tr>
+    <tr><td>Termination ambiguity</td><td>A loose definition of "done" causes extra verification, searching, or repair loops</td></tr>
+  </table>
+</section>
+
+<!-- ================= ACT V : MEASURING ================= -->
+<section id="s-act5">
+  <div class="eyebrow">act V — measuring stochastic execution</div>
+  <h2>One run is a trace. Repeated runs reveal behavior.</h2>
+  <p class="lede">A single execution only tells you what happened once. For skewed agent metrics, percentiles beat mean and standard deviation — p50 is the median run, p90 means 90% of runs finished at or below that count, p95 exposes the expensive tail.</p>
+
+  <div class="histo" id="histo"></div>
+  <div class="pmarks">
+    <span>p50 <b>≈ 4 turns</b></span>
+    <span>p90 <b>≈ 9 turns</b></span>
+    <span>p95 <b>≈ 13 turns</b></span>
+    <span style="color:var(--coral);">tail → repair loops, retries, ambiguous "done"</span>
+  </div>
+
+  <h3 style="margin-top:50px; margin-bottom:6px; font-size:16px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.05em;">What to actually put on the dashboard</h3>
+  <div class="metrics">
+    <div class="metric-tile"><div class="k">Task success rate</div><p>A fast run that fails isn't efficient — it's just fast.</p></div>
+    <div class="metric-tile"><div class="k">Turn count p50/p90/p95/max</div><p>Typical length and the tail, side by side.</p></div>
+    <div class="metric-tile"><div class="k">Tool calls by tool</div><p>Exposes repeated searches, reads, writes, repair loops.</p></div>
+    <div class="metric-tile"><div class="k">Tokens & cost</div><p>Correlated with turns, but not identical to them.</p></div>
+    <div class="metric-tile"><div class="k">Latency p50/p95</div><p>Catches slow tools, retries, long trajectories.</p></div>
+    <div class="metric-tile"><div class="k">Retry / repair rate</div><p>Harness instability and self-correction burden.</p></div>
+    <div class="metric-tile"><div class="k">Terminal reason</div><p>Clean completion vs. max-turn, timeout, error, guardrail exit.</p></div>
+    <div class="metric-tile"><div class="k">Success-conditioned turns</div><p>Turn distribution among winners, not just overall.</p></div>
+  </div>
+</section>
+
+<!-- ================= ACT VI : DEBUG PLAYBOOK ================= -->
+<section id="s-act6">
+  <div class="eyebrow">act VI — how to debug it</div>
+  <h2>Stop stepping through it like a single deterministic tree</h2>
+  <p class="lede">Line-by-line debugging still works inside deterministic components, but the unit of analysis for the agent as a whole is the <b style="color:var(--text)">trajectory</b>. Click through the playbook — each step isolates one source of variance.</p>
+
+  <div class="checklist" id="checklist">
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Find the first divergence</h3><p>Normalize each turn to a fingerprint — action type + canonicalized arguments + observation hash. Diff two trajectories and find the earliest mismatch.</p></div></div>
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Replay tool outputs</h3><p>Feed back a reference run's tool results verbatim. Continued divergence points to model, prompt, or harness variance.</p></div></div>
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Stub the model</h3><p>Swap in a deterministic scripted policy. Continued turn variance now points to tools, retries, concurrency, or environment state.</p></div></div>
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Freeze external state</h3><p>Snapshot files, retrieval indexes, database rows, timestamps, feature flags, and test fixtures.</p></div></div>
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Pin configuration</h3><p>Record the exact model identifier, prompts, tool definitions, max-turn settings, and code version.</p></div></div>
+    <div class="check-item"><div class="box"></div><div class="ctext"><h3>Control random seeds where supported</h3><p>Reduces one source of variance — it does not freeze mutable tools, infrastructure, or every hosted-inference detail.</p></div></div>
+  </div>
+</section>
+
+<!-- ================= ACT VII : DESIGN PRINCIPLES ================= -->
+<section id="s-act7">
+  <div class="eyebrow">act VII — designing for controlled variance</div>
+  <h2>The goal is bounded behavior, not magical determinism</h2>
+  <p class="lede">For most agentic applications, perfect determinism is neither available nor necessary. The real target: high, stable success; bounded turn/cost/latency tails; interpretable trajectories; reproducible evaluation.</p>
+
+  <div class="principles">
+    <div class="principle"><div class="idx">01</div><h3>Use the simplest architecture that works</h3><p>Fixed workflows are more predictable when a task decomposes cleanly. Agents buy flexibility at the cost of latency, cost, and variability.</p></div>
+    <div class="principle"><div class="idx">02</div><h3>Reduce unnecessary choice</h3><p>Expose only relevant tools. Treat tool descriptions as prompts worth iterating on.</p></div>
+    <div class="principle"><div class="idx">03</div><h3>Make tools deterministic & idempotent</h3><p>Canonical ordering, stable pagination, normalized output, safe repeated calls.</p></div>
+    <div class="principle"><div class="idx">04</div><h3>Write explicit completion criteria</h3><p>Define what "done" means, and when the agent should stop searching or verifying.</p></div>
+    <div class="principle"><div class="idx">05</div><h3>Cap the horizon</h3><p>Set max turns, tool calls, tokens, wall-clock time, or monetary budgets.</p></div>
+    <div class="principle"><div class="idx">06</div><h3>Constrain retries</h3><p>Classify retryable errors. Make retry policy observable, not implicit.</p></div>
+    <div class="principle"><div class="idx">07</div><h3>Evaluate before & after every change</h3><p>A prompt, tool description, model, or harness change can shift the entire trajectory distribution.</p></div>
+  </div>
+</section>
+
+<!-- ================= ACT VIII : MENTAL MODEL ================= -->
+<section id="s-act8">
+  <div class="eyebrow">act VIII — the compact mental model</div>
+  <h2>The 30-second explanation, for the next person who asks</h2>
+
+  <div class="pullquote">
+    <p>Conventional software has programmer-defined transitions: <span class="hl">given this state, execute that branch.</span> An LLM agent repeatedly chooses among plausible next actions, acts on the world through tools, observes the result, and chooses again. Because each action changes the next state, <span class="hl">a small early difference can cascade into a completely different trajectory.</span> So: debug the first divergence, and evaluate distributions of runs — not just one turn count.</p>
+  </div>
+
+  <table class="ctable">
+    <tr><th>Model</th><th>Who selects the next action?</th><th>Control structure</th><th>Expected repeatability</th></tr>
+    <tr><td>Traditional program</td><td>Programmer</td><td>Usually explicit</td><td>High</td></tr>
+    <tr><td>State machine</td><td>Transition table / code</td><td>Explicit states & transitions</td><td>High</td></tr>
+    <tr><td>Decision tree</td><td>Branch conditions</td><td>Explicit branches</td><td>High</td></tr>
+    <tr><td>Behavior tree</td><td>Control nodes + conditions/actions</td><td>Explicit hierarchy</td><td>High, if state is deterministic</td></tr>
+    <tr><td>Probabilistic model</td><td>Learned distribution + sampling</td><td>Learned output distribution</td><td>Variable</td></tr>
+    <tr><td>LLM agent</td><td>Model + harness + tools + environment</td><td>Model selects inside a feedback loop</td><td>Variable, by design</td></tr>
+  </table>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="s-quiz">
+  <div class="eyebrow">check your understanding</div>
+  <h2>Five questions before you go</h2>
+  <p class="lede">Send this to anyone on the team who still thinks a turn-count spike means "the agent is broken." Click an answer to see if it's right.</p>
+
+  <div class="quiz" id="quiz"></div>
+  <div class="score-banner" id="scoreBanner">Score: <b>0 / 5</b> — answer the questions above.</div>
+</section>
+
+<footer>
+  <div class="eyebrow">sources</div>
+  <div class="refs">
+    <a href="https://www.cs.virginia.edu/~robins/Turing_Paper_1936.pdf" target="_blank" rel="noopener">[1] Turing, "On Computable Numbers…" (1936)</a>
+    <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">[2] Anthropic, "Building Effective AI Agents"</a>
+    <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener">[3] Yao et al., "ReAct" — ICLR 2023</a>
+    <a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank" rel="noopener">[4] Anthropic, "Writing effective tools for AI agents"</a>
+  </div>
+  <div class="fine">Companion to the internal document "Agentic Software Engineering 101" — reviewed and fact-checked against the sources above. Decision trees, behavior trees, and probability diagrams here are teaching models, not claims about any specific model's internals.</div>
+</footer>
+
+<script>
+/* ---------------- clock ---------------- */
+(function(){
+  const el = document.getElementById('clock');
+  function tick(){
+    const id = 'run_' + Math.random().toString(16).slice(2,8);
+    el.textContent = id;
+  }
+  tick();
+  setInterval(tick, 4000);
+})();
+
+/* ---------------- rail nav ---------------- */
+(function(){
+  const sections = [...document.querySelectorAll('section[id]')];
+  const rail = document.getElementById('rail');
+  sections.forEach(s=>{
+    const b = document.createElement('button');
+    b.title = s.id.replace('s-','');
+    b.addEventListener('click', ()=> s.scrollIntoView({behavior:'smooth'}));
+    rail.appendChild(b);
+  });
+  const dots = [...rail.children];
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      const i = sections.indexOf(e.target);
+      if(e.isIntersecting){
+        dots.forEach(d=>d.classList.remove('active'));
+        dots[i].classList.add('active');
+      }
+    });
+  }, {threshold:0.4});
+  sections.forEach(s=>io.observe(s));
+})();
+
+/* ---------------- ladder accordion ---------------- */
+document.querySelectorAll('.rung').forEach(r=>{
+  r.addEventListener('click', ()=>{
+    const isOpen = r.classList.contains('open');
+    document.querySelectorAll('.rung').forEach(x=>x.classList.remove('open'));
+    if(!isOpen) r.classList.add('open');
+  });
+});
+
+/* ---------------- trajectory replay (shared builder) ---------------- */
+function buildTrace(rowEl, steps, divergeIndex){
+  rowEl.innerHTML = '';
+  steps.forEach((s,i)=>{
+    const n = document.createElement('div');
+    n.className = 'node';
+    if(i === steps.length-1) n.classList.add('done');
+    else if(divergeIndex!==null && i>=divergeIndex) n.classList.add('diverge');
+    else n.classList.add('det');
+    n.textContent = s;
+    rowEl.appendChild(n);
+  });
+}
+function playTrace(rowEl, tag, delayStep){
+  const nodes = [...rowEl.querySelectorAll('.node')];
+  nodes.forEach(n=>n.classList.remove('revealed'));
+  if(tag) tag.classList.remove('show');
+  nodes.forEach((n,i)=>{
+    setTimeout(()=> n.classList.add('revealed'), i*delayStep);
+  });
+  if(tag){
+    setTimeout(()=> tag.classList.add('show'), nodes.length*delayStep + 200);
+  }
+}
+
+const runA = ['T1 plan','T2 search','T3 inspect(file=A)','T4 answer','DONE'];
+const runB = ['T1 plan','T2 search','T3 inspect(file=B)','T4 test','T5 repair','T6 retest','DONE'];
+
+/* hero */
+buildTrace(document.getElementById('rowA'), runA, 2);
+buildTrace(document.getElementById('rowB'), runB, 2);
+document.getElementById('heroReplay').addEventListener('click', ()=>{
+  playTrace(document.getElementById('rowA'), null, 260);
+  playTrace(document.getElementById('rowB'), document.getElementById('heroDivergeTag'), 260);
+});
+setTimeout(()=>document.getElementById('heroReplay').click(), 500);
+
+/* act IV (same data, separate DOM) */
+buildTrace(document.getElementById('rowA2'), runA, 2);
+buildTrace(document.getElementById('rowB2'), runB, 2);
+document.getElementById('act4Replay').addEventListener('click', ()=>{
+  playTrace(document.getElementById('rowA2'), null, 300);
+  playTrace(document.getElementById('rowB2'), document.getElementById('act4Tag'), 300);
+});
+
+/* ---------------- probability sampler ---------------- */
+(function(){
+  const actions = [
+    {name:'Inspect file', p:0.46},
+    {name:'Search repo',  p:0.31},
+    {name:'Run tests',    p:0.16},
+    {name:'Ask user',     p:0.07},
+  ];
+  const barsEl = document.getElementById('bars');
+  const counts = actions.map(()=>0);
+  let total = 0;
+
+  function render(){
+    barsEl.innerHTML = '';
+    actions.forEach((a,i)=>{
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="name">${a.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(a.p*100).toFixed(0)}%"></div></div>
+        <div class="pct">${(a.p*100).toFixed(0)}%</div>
+      `;
+      barsEl.appendChild(row);
+    });
+  }
+  render();
+
+  document.getElementById('sampleBtn').addEventListener('click', ()=>{
+    const r = Math.random();
+    let acc = 0, chosen = 0;
+    for(let i=0;i<actions.length;i++){
+      acc += actions[i].p;
+      if(r <= acc){ chosen = i; break; }
+      chosen = i;
+    }
+    counts[chosen]++; total++;
+    const rows = barsEl.querySelectorAll('.bar-row');
+    rows.forEach((row,i)=>{
+      const fill = row.querySelector('.bar-fill');
+      fill.classList.toggle('chosen', i===chosen);
+      if(i===chosen) row.classList.add('chosen'); else row.classList.remove('chosen');
+    });
+    document.getElementById('sampleCounter').textContent = `samples drawn: ${total} — last: "${actions[chosen].name}"`;
+  });
+})();
+
+/* ---------------- feedback loop cycle ---------------- */
+(function(){
+  const nodes = [...document.querySelectorAll('.loop-node')];
+  let i = 0;
+  setInterval(()=>{
+    nodes.forEach(n=>n.classList.remove('active'));
+    nodes[i%nodes.length].classList.add('active');
+    i++;
+  }, 1100);
+})();
+
+/* ---------------- histogram (illustrative turn-count distribution) ---------------- */
+(function(){
+  const bins = [2,6,14,24,34,30,20,12,7,4,3,2,1,1];
+  const max = Math.max(...bins);
+  const el = document.getElementById('histo');
+  bins.forEach((v,i)=>{
+    const bar = document.createElement('div');
+    bar.className = 'bin' + (i>=9 ? ' tail' : '');
+    bar.style.height = (v/max*100)+'%';
+    el.appendChild(bar);
+  });
+})();
+
+/* ---------------- checklist ---------------- */
+document.querySelectorAll('.check-item').forEach(item=>{
+  item.addEventListener('click', ()=> item.classList.toggle('done'));
+});
+
+/* ---------------- quiz ---------------- */
+(function(){
+  const questions = [
+    {
+      q: "What fundamentally separates an LLM agent from a conventional state machine?",
+      opts: [
+        "Agents run on GPUs, state machines run on CPUs",
+        "The agent's next action comes from a probability distribution, not an explicit transition rule",
+        "Agents don't have any internal state at all",
+      ],
+      correct: 1,
+      why: "State machines use programmer-authored, explicit transition rules. Agents select among plausible next actions via a learned distribution — structured, but not a fixed rule table."
+    },
+    {
+      q: "Two runs start from an identical request and diverge at turn 3. What's the most useful next debugging step?",
+      opts: [
+        "Only inspect the final few turns of the longer run",
+        "Re-run it and hope it converges next time",
+        "Find the exact first point the trajectories differ, then classify it as model, tool, or harness variance",
+      ],
+      correct: 2,
+      why: "The expensive behavior downstream is usually a symptom. Finding the first divergence tells you where to actually look."
+    },
+    {
+      q: "True or false: \"stochastic\" means the model is choosing its next action uniformly at random.",
+      opts: ["True", "False — it means there's a structured distribution over outcomes, not an absence of structure"],
+      correct: 1,
+      why: "Some actions are overwhelmingly more likely than others. Stochastic ≠ patternless."
+    },
+    {
+      q: "Which metric best exposes the expensive, rare-but-real long-running agent trajectories?",
+      opts: ["Mean turn count", "p95 turn count", "Task success rate alone"],
+      correct: 1,
+      why: "Agent metrics are typically right-skewed. p95 (or p99) surfaces the tail that averages hide."
+    },
+    {
+      q: "What's the practical engineering goal for a production agent system?",
+      opts: [
+        "Perfect, bit-for-bit determinism on every run",
+        "Bounded behavior — stable success rate, bounded cost/latency tails, reproducible evaluation",
+        "Maximum tool access so the model always has an option",
+      ],
+      correct: 1,
+      why: "Perfect determinism is usually neither available nor necessary. The target is controlled variance, not magical determinism."
+    },
+  ];
+
+  const wrap = document.getElementById('quiz');
+  let score = 0;
+  const answered = new Set();
+
+  questions.forEach((item, qi)=>{
+    const card = document.createElement('div');
+    card.className = 'qcard';
+    const optsHtml = item.opts.map((o,oi)=>`<button class="opt" data-oi="${oi}">${o}</button>`).join('');
+    card.innerHTML = `
+      <div class="qtext">${qi+1}. ${item.q}</div>
+      <div class="options">${optsHtml}</div>
+      <div class="qexplain">${item.why}</div>
+    `;
+    wrap.appendChild(card);
+
+    card.querySelectorAll('.opt').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(answered.has(qi)) return;
+        answered.add(qi);
+        const oi = parseInt(btn.dataset.oi,10);
+        card.querySelectorAll('.opt').forEach(b=>b.disabled = true);
+        if(oi === item.correct){
+          btn.classList.add('correct');
+          score++;
+        } else {
+          btn.classList.add('wrong');
+          card.querySelector(`.opt[data-oi="${item.correct}"]`).classList.add('correct');
+        }
+        card.querySelector('.qexplain').classList.add('show');
+        document.getElementById('scoreBanner').innerHTML = `Score: <b>${score} / ${questions.length}</b> — ${answered.size===questions.length ? (score===questions.length ? "clean run. no repair loop needed." : "solid — re-read the acts you missed.") : "keep going."}`;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
